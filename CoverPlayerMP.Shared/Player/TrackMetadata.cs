@@ -1,4 +1,5 @@
 ﻿using CoverPlayerMP.Shared.Localization;
+using TagLib;
 
 namespace CoverPlayerMP.Shared.Player;
 
@@ -7,7 +8,7 @@ public static class TrackMetadata
     public static IReadOnlyDictionary<MetadataField, string> ReadEditableValues(string? path)
     {
         var result = new Dictionary<MetadataField, string>();
-        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        if (string.IsNullOrWhiteSpace(path) || !System.IO.File.Exists(path))
             return result;
 
         using var file = TagLib.File.Create(path);
@@ -32,9 +33,14 @@ public static class TrackMetadata
         try
         {
             using var file = TagLib.File.Create(path);
+            // Suche zuerst nach einem FrontCover (Art = 3), dann nach dem ersten Bild
+            var frontCover = file.Tag.Pictures.FirstOrDefault(p => p.Type == TagLib.PictureType.FrontCover);
+            if (frontCover != null)
+                return frontCover.Data?.Data;
+
             return file.Tag.Pictures.FirstOrDefault()?.Data?.Data;
         }
-        catch (Exception) when (File.Exists(path))
+        catch (Exception) when (System.IO.File.Exists(path))
         {
             return null;
         }
@@ -42,7 +48,7 @@ public static class TrackMetadata
 
     public static void WriteEditableValues(string path, IReadOnlyDictionary<MetadataField, string> values)
     {
-        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        if (string.IsNullOrWhiteSpace(path) || !System.IO.File.Exists(path))
             throw new FileNotFoundException("Die Audiodatei wurde nicht gefunden.", path);
 
         using var file = TagLib.File.Create(path);
@@ -118,7 +124,7 @@ public static class TrackMetadata
         FileInfo info;
         try
         {
-            if (!File.Exists(path))
+            if (!System.IO.File.Exists(path))
                 return result;
             info = new FileInfo(path);
         }

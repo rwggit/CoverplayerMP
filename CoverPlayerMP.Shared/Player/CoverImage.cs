@@ -65,7 +65,12 @@ public static class CoverImage
         try
         {
             using var file = TagLib.File.Create(path);
-            return file.Tag.Pictures.FirstOrDefault()?.Data.Data;
+            // Suche zuerst nach einem FrontCover (Art = 3), dann nach dem ersten Bild
+            var frontCover = file.Tag.Pictures.FirstOrDefault(p => p.Type == TagLib.PictureType.FrontCover);
+            if (frontCover != null)
+                return frontCover.Data?.Data;
+
+            return file.Tag.Pictures.FirstOrDefault()?.Data?.Data;
         }
         catch (Exception ex) when (ex is IOException ||
                                    ex is UnauthorizedAccessException ||
